@@ -4,6 +4,8 @@ using BBB.Models;
 using Microsoft.EntityFrameworkCore;
 using BBB.Services;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
+using System.Security.Cryptography;
 
 public class AdminController : Controller
 {
@@ -449,5 +451,37 @@ public class AdminController : Controller
         return RedirectToAction("DeleteAccounts", "Admin");
 
 
+    }
+
+    public IActionResult RegisterAdmin()
+    {
+        if (!AdminCheck()) return RedirectToAction("Index", "Home");
+
+        return View();
+    }
+
+
+    [HttpPost]
+    public ActionResult AddUser(string userName, string userEmail, string userPassword)
+    {
+        if (!AdminCheck()) return RedirectToAction("Index", "Home");
+        var pattern = @"^[A-Za-z0-9._%+-]+@student\.sdu\.dk$";
+        bool isMatch = Regex.IsMatch(userEmail, pattern, RegexOptions.IgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(userName) && !string.IsNullOrWhiteSpace(userEmail) && !string.IsNullOrWhiteSpace(userPassword) && isMatch)
+        {
+
+            byte[] salt = RandomNumberGenerator.GetBytes(16);
+            string saltBase64 = Convert.ToBase64String(salt);
+
+            byte[] hash = PBKDF2Hasher.Hash(userPassword, salt);
+            string hashBase64 = Convert.ToBase64String(hash);
+
+            var user = new User { Username = userName, Email = userEmail, Auth = new Auth { PasswordHash = hashBase64, Token = saltBase64 }, RoleId = 3 };
+            _db.Users.Add(user);
+            _db.SaveChanges();
+        }
+
+        return RedirectToAction("Login", "Account");
     }
 }
