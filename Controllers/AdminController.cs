@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using BBB.Data;
 using BBB.Models;
 using Microsoft.EntityFrameworkCore;
+using BBB.Services;
+using System.Diagnostics;
 
 public class AdminController : Controller
 {
@@ -41,6 +43,14 @@ public class AdminController : Controller
         return View(tagGroups);
     }
     
+    public IActionResult DeleteAccounts()
+    {
+        if (!AdminCheck()) return RedirectToAction("Index", "Home");
+        var users = _db.Users.ToList();
+        return View(users);
+
+    }
+
     [HttpPost]
     public async Task<ActionResult> AddGame(string gameTitle, string gameDesc, IFormFile gameCover, string gameCond, string gameLink, [FromForm] IFormCollection form)
     {
@@ -358,5 +368,86 @@ public class AdminController : Controller
         else return BadRequest("Cannot delete a game with this status.");
 
         return Ok();
+    }
+
+    [HttpPost]
+    public IActionResult DeleteAccount(string password, int userIdDelete)
+    {
+        if (!AdminCheck()) return RedirectToAction("Index", "Home");
+        var username = HttpContext.Session.GetString("Username");
+        User? user = _db.Users.FirstOrDefault(u => u.Username == username);
+        if (user == null)
+        {
+            return StatusCode(418, "I'm a teapot");
+        }
+        Auth? auth = _db.Auths.FirstOrDefault(a => a.UserId == user.Id);
+        if (auth == null)
+        {
+            return StatusCode(418, "I'm a teapot");
+        }
+
+        if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+        {
+            if (PBKDF2Hasher.Verify(password, auth.PasswordHash, auth.Token ?? ""))
+            {
+                var userDelete = _db.Users.FirstOrDefault(u => u.Id == userIdDelete);
+                Debug.WriteLine("Account Blacklisted");
+                _db.Auths.Remove(userDelete!.Auth);
+                _db.Users.Remove(userDelete);
+                _db.SaveChanges();
+                _db.SaveChanges();
+
+                return RedirectToAction("DeleteAccounts", "Admin");
+
+            
+            }
+            ViewBag.Error = "Passwords don't match.";
+            return RedirectToAction("DeleteAccounts", "Admin");
+
+        }
+
+        return RedirectToAction("DeleteAccounts", "Admin");
+
+
+    }
+
+    [HttpPost]
+    public IActionResult BlacklistUser(string password, int userIdDelete)
+    {
+        if (!AdminCheck()) return RedirectToAction("Index", "Home");
+        var username = HttpContext.Session.GetString("Username");
+        User? user = _db.Users.FirstOrDefault(u => u.Username == username);
+        if (user == null)
+        {
+            return StatusCode(418, "I'm a teapot");
+        }
+        Auth? auth = _db.Auths.FirstOrDefault(a => a.UserId == user.Id);
+        if (auth == null)
+        {
+            return StatusCode(418, "I'm a teapot");
+        }
+
+        if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+        {
+            if (PBKDF2Hasher.Verify(password, auth.PasswordHash, auth.Token ?? ""))
+            {
+                var userDelete = _db.Users.FirstOrDefault(u => u.Id == userIdDelete);
+                Debug.WriteLine("Account Blacklisted");
+                userDelete!.Auth.PasswordHash = "XDDD";
+                userDelete!.RoleId = 4;
+                _db.SaveChanges();
+
+                return RedirectToAction("DeleteAccounts", "Admin");
+
+            
+            }
+            ViewBag.Error = "Passwords don't match.";
+            return RedirectToAction("DeleteAccounts", "Admin");
+
+        }
+
+        return RedirectToAction("DeleteAccounts", "Admin");
+
+
     }
 }

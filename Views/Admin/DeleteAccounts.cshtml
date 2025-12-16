@@ -1,0 +1,72 @@
+@model List<User>
+
+<main class="account-page" style="padding: var(--padding-md);">
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">
+            @ViewBag.Error
+        </div>
+    }
+    <form id="userActionForm" method="post" style="display:none;">
+        <section id="deleteFormSection" class="edit-section">
+            <header class="borrowed-title">
+                <h3>Enter your password to continue</h3>
+            </header>
+            <input id="password" name="password" type="password" required />
+            <input type="hidden" id="selectedUserId" name="userIdDelete" />
+            <footer class="form-actions">
+                <button id="deleteUserBtn" class="button button-primary" type="submit">Delete</button>
+                <button id="blacklistUserBtn" class="button button-primary" type="submit">Blacklist</button>
+                <button id="cancelEditBtn1" class="button button-primary" type="button">Cancel</button>
+            </footer>
+        </section>
+    </form>
+
+
+
+    <section class="borrowed-games" style="margin-top: 32px;">
+        <header>
+            <h2 class="borrowed-title">Users / Account Info</h2>
+        </header>
+
+        <ul class="scrolloverflow">
+            @foreach (BBB.Models.User u in Model)
+            {
+                <li class="card" style="display:flex; align-items:center; justify-content:space-between; padding:12px; border:1px solid #ccc; border-radius:6px; margin-bottom:8px;">
+                    <div style="display:flex; gap:16px; flex:1;">
+                        <span><strong>ID:</strong> @u.Id</span>
+                        <span><strong>Username:</strong> @u.Username</span>
+                        <span><strong>Email:</strong> @u.Email</span>
+                        <span>
+                            <strong>Role:</strong> 
+                            @{
+                                string roleName;
+                                switch (u.RoleId) // assuming you have RoleId
+                                {
+                                    case 1:
+                                        roleName = "Guest";
+                                        break;
+                                    case 2:
+                                        roleName = "User";
+                                        break;
+                                    case 3:
+                                        roleName = "Admin";
+                                        break;
+                                    default:
+                                        roleName = "Blacklisted";
+                                        break;
+                                }
+                            }
+                            @roleName
+                        </span>
+                    </div>
+                    <button class="button button-primary showFormBtn" data-id="@u.Id">Delete</button>
+                </li>
+            }
+        </ul>
+    </section>
+
+</main>
+
+<script src="~/js/deleteAccounts.js"></script>
