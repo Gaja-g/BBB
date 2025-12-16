@@ -59,7 +59,12 @@ function renderGames(games) {
                 statusColor = 'var(--blue-300)';
                 break;
         }
-
+        const cancelBtn =
+            borrowText === "Requested"
+                ? `<button class="button button-primary cancel-button" data-id="${game.id}">
+                    Cancel
+                </button>`
+                : "";
         li.innerHTML = `
         <img src="${game.image}" class="images"/>
         <article class="content">
@@ -68,9 +73,24 @@ function renderGames(games) {
             <section class="button-container">
                 <div class="tags-container">${tagsHTML}</div>
                 <button class="button button-primary borrow-button" style="background: ${statusColor};">${borrowText}</button>
+                ${cancelBtn}
             </section>
         </article>`;
 
         list.appendChild(li);
     });
 }
+
+document.querySelector('.scrolloverflow').addEventListener('click', e => {
+    if (!e.target.classList.contains('cancel-button')) return;
+
+    const gameId = e.target.dataset.id;
+
+    fetch('/Account/CancelGame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `gameId=${encodeURIComponent(gameId)}`
+    }).then(response => {
+        if (response.ok) location.reload();
+    });;
+});

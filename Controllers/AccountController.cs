@@ -314,4 +314,39 @@ public class AccountController : Controller
 
         return RedirectToAction("Index", vm);
     }
+    [HttpPost]
+    public IActionResult CancelGame(int gameId)
+    {
+        var username = HttpContext.Session.GetString("Username");
+        var userIdStr = HttpContext.Session.GetString("UserId");
+        int userId;
+
+        if (!int.TryParse(userIdStr, out userId))
+            return StatusCode(418, "I'm a teapot");
+
+        bool requested = _db.BoardGameUsers.Any(
+                        bgu => bgu.UserId != userId &&
+                        (bgu.ReturnDate == null || bgu.ReturnDate > DateTime.Now) &&
+                        gameId == bgu.BoardGameId
+                    );
+        var current = _db.BoardGameUsers.FirstOrDefault(
+                        bgu => bgu.UserId == userId &&
+                        (bgu.ReturnDate == null || bgu.ReturnDate > DateTime.Now) &&
+                        gameId == bgu.BoardGameId
+                    );
+        _db.BoardGameUsers.Remove(current!);
+        if(requested) 
+        {
+            _db.BoardGames.FirstOrDefault(bg => bg.Id == gameId)!.StatusId = 3;
+        }
+        else
+        {
+             _db.BoardGames.FirstOrDefault(bg => bg.Id == gameId)!.StatusId = 1;
+
+        }
+        _db.SaveChanges();
+        // cancel request in DB
+        return Ok();
+    }
+
 }
