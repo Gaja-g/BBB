@@ -2,11 +2,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const editToggleBtn = document.getElementById("editToggleBtn");
     const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const deleteToggleBtn = document.getElementById("deleteToggleBtn");
+    const cancelEditBtn1 = document.getElementById("cancelEditBtn1");
     const editFormSection = document.getElementById("editFormSection");
+    const deleteFormSection = document.getElementById("deleteFormSection");
 
     function toggleForm(show) {
         if (!editFormSection) return;
         editFormSection.style.display = show ? "block" : "none";
+    }
+    function toggleForm1(show) {
+        if (!deleteFormSection) return;
+        deleteFormSection.style.display = show ? "block" : "none";
     }
 
     if (editToggleBtn) {
@@ -15,6 +22,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (cancelEditBtn) {
         cancelEditBtn.addEventListener("click", () => toggleForm(false));
+    }
+    if (deleteToggleBtn) {
+        deleteToggleBtn.addEventListener("click", () => toggleForm1(true));
+    }
+    if (cancelEditBtn1) {
+        cancelEditBtn1.addEventListener("click", () => toggleForm1(false));
     }
 
     document.querySelectorAll(".eye-btn").forEach(btn => {

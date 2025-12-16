@@ -255,4 +255,63 @@ public class AccountController : Controller
         };
         return vm;
     }
+
+
+    [HttpPost]
+    public IActionResult DeleteAccount(string password)
+    {
+        var username = HttpContext.Session.GetString("Username");
+        User? user = _db.Users.FirstOrDefault(u => u.Username == username);
+        if (user == null)
+        {
+            return StatusCode(418, "I'm a teapot");
+        }
+        Auth? auth = _db.Auths.FirstOrDefault(a => a.UserId == user.Id);
+        if (auth == null)
+        {
+            return StatusCode(418, "I'm a teapot");
+        }
+        var userIdStr = HttpContext.Session.GetString("UserId");
+        int userId;
+
+        if (!int.TryParse(userIdStr, out userId))
+            return StatusCode(418, "I'm a teapot");
+        var vm = GetEditAccountModel(userId);
+
+        if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
+        {
+            if (PBKDF2Hasher.Verify(password, auth.PasswordHash, auth.Token ?? ""))
+            {
+                bool games = _db.BoardGames
+                .Any(
+                    g => _db.BoardGameUsers.FirstOrDefault(
+                        bgu => bgu.UserId == user.Id &&
+                        (bgu.ReturnDate == null || bgu.ReturnDate > DateTime.Now) &&
+                        g.Id == bgu.BoardGameId
+                    ) != null
+                );
+                
+
+                if(games)
+                {
+                    ViewBag.Error = "You must return all games before deleting your account.";
+                    return View("Account", vm);
+                } 
+                else
+                {
+                    Debug.WriteLine("Account deleted");
+                    _db.Auths.Remove(user.Auth);
+                    _db.Users.Remove(user);
+                    _db.SaveChanges();
+                    HttpContext.Session.Clear();
+
+                    return RedirectToAction("Index", "Home");
+                }
+            }
+            ViewBag.Error = "Passwords don't match.";
+            return View("Account", vm);
+        }
+
+        return RedirectToAction("Index", vm);
+    }
 }
