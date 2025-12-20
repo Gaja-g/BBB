@@ -11,13 +11,15 @@
 
     <h2 class="game-upload-page-title">Game Uploading Form</h2>
 
-    <form class="game-upload-form" method="post" action="@Url.Action("AddGame", "Admin")" enctype="multipart/form-data">
-        <section>
-            <label for="gameTitle" style="display:block; font-weight:bold; margin-bottom:5px; color:var(--gray-800);">Game
-                Title</label>
-            <input type="text" id="gameTitle" name="gameTitle" placeholder="Enter game title" required
+    <div class="game-upload-form">
+
+        <form method="post" action="@Url.Action("AddGame", "Admin")" enctype="multipart/form-data">
+
+            <section>
+                <label for="gameTitle" style="display:block; font-weight:bold; margin-bottom:5px; color:var(--gray-800);">Game Title</label>
+                <input type="text" id="gameTitle" name="gameTitle" placeholder="Enter game title" required
                 style="color:var(--gray-800);">
-        </section>
+            </section>
 
         <section>
             <label for="gameCover" style="display:block; font-weight:bold; margin-bottom:5px; color:var(--gray-800);">Game
@@ -46,27 +48,49 @@
                 required>
         </section>
 
-        <section>
-        @foreach (var group in Model)
-        {
-            <span style="display:block; font-weight:bold; margin-bottom:5px; color:var(--gray-800);">@group.Name</span>
-            <div class="tag-items" id="@group.Name.ToLower().Replace(" ", "")">
-            @foreach (var tag in group.Tags.OrderBy(t => t.Name))
-            {
-                <label class="filter-option" style="color:var(--gray-800);">
-                <input type="radio" name="tag_@group.Id" value="@tag.Id" required>
-                <span class="checkmark"></span>
-                @tag.Name
-                </label>
-            }
-            </div>
-        }
-        </section>
+            <section>
+                @foreach (var group in Model)
+                {
+                    <span
+                        style="display:block; font-weight:bold; margin-bottom:5px; color:var(--gray-800);">@group.Name</span>
+                    <div class="tag-items" id="@group.Name.ToLower().Replace(" ", "")">
+                        @foreach (var tag in group.Tags.OrderBy(t => t.Name))
+                        {
+                            <label class="filter-option" style="color:var(--gray-800);">
+                                <input type="radio" name="tag_@group.Id" value="@tag.Id" required>
+                                <span class="checkmark"></span>
+                                @tag.Name
+                            </label>
+                        }
+                    </div>
+                }
+            </section>
 
-        <button class="button button-primary" type="submit">
-        Upload Game
-        </button>
-    </form>
+            <button type="submit" class="button button-primary">
+                Upload Game
+            </button>
+
+        </form>
+
+        <h3>Mass Upload (CSV)</h3>
+
+        <form method="post" action="@Url.Action("MassUpload", "Admin")" enctype="multipart/form-data">
+
+            <section>
+                <input type="file" name="file" accept=".csv" required>
+            </section>
+
+            <button type="submit" class="button button-primary">
+                Upload CSV
+            </button>
+
+            <p class="csv-hint">
+                CSV format: Title,Number</strong>
+            </p>
+
+        </form>
+
+    </div>
 
     <div id="footer-container"></div>
 </main>

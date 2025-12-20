@@ -264,6 +264,14 @@ footer {
   flex-shrink: 0;
 }
 
+.return-date {
+  font-size: 0.85rem;
+  color: var(--gray-600);
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+
 .tags-container {
   display: flex;
   flex-wrap: wrap;

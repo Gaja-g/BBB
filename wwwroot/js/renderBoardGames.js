@@ -34,6 +34,18 @@ function renderGames(games) {
         let borrowText = 'Borrow';
         let borrowDisabled = false;
 
+        let returnDateHTML = '';
+
+        if (game.statusId === 2 && game.nextReturnDate) {
+            const d = new Date(game.nextReturnDate);
+            returnDateHTML = `
+        <span class="return-date">
+            Available at ${d.toLocaleDateString()} 
+            ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </span>
+    `;
+        }
+
         // Populate tags
         const tagsHTML = game.tags && game.tags.length > 0
             ? game.tags.map(tag => `<span class="boxes">${tag.name}</span>`).join('')
@@ -71,8 +83,14 @@ function renderGames(games) {
             <section class="button-container">
                 <div class="tags-container">${tagsHTML}</div>
                 <div class="button-group">
-                    ${allowEdit ? `<button class="button button-primary edit-button" data-id="${game.id}">Edit</button>` : ''}                        
-                    <button class="button button-primary borrow-button" data-id="${game.id}" ${borrowDisabled ? 'disabled' : ''} style="background: ${statusColor};">${borrowText}</button>
+                    ${returnDateHTML}
+    ${allowEdit ? `<button class="button button-primary edit-button" data-id="${game.id}">Edit</button>` : ''}
+    <button class="button button-primary borrow-button"
+            data-id="${game.id}"
+            ${borrowDisabled ? 'disabled' : ''}
+            style="background:${statusColor}">
+        ${borrowText}
+    </button>
                 </div>
             </section>
         </article>`;

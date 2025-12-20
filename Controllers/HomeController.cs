@@ -76,6 +76,8 @@ public class HomeController : Controller
     {
         var statusOrder = new[] { 1, 3, 2, 4 };
 
+        var now = DateTime.Now;
+
         var games = _db.BoardGames
             .Select(g => new
             {
@@ -91,7 +93,12 @@ public class HomeController : Controller
                     TagGroupName = bt.Tag.TagGroup.Name,
                 }),
                 g.StatusId,
-                StatusName = g.Status.Name
+                StatusName = g.Status.Name,
+                NextReturnDate = g.BoardGameUsers
+    .Where(bgu => bgu.ReturnDate == null && g.StatusId == 2)
+    .OrderBy(bgu => bgu.BorrowDate)
+    .Select(bgu => bgu.BorrowDate.AddDays(7))
+    .FirstOrDefault(),
             })
             .ToList()
             .OrderBy(g => g.Title)

@@ -337,7 +337,7 @@ public class AdminController : Controller
         {
             game.Title = gameTitle;
             game.Description = gameDesc;
-            if(relativePath != "") game.Image = relativePath;
+            if (relativePath != "") game.Image = relativePath;
         }
         _db.SaveChanges();
 
@@ -358,5 +358,46 @@ public class AdminController : Controller
         else return BadRequest("Cannot delete a game with this status.");
 
         return Ok();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> MassUpload(IFormFile file)
+    {
+        if (!AdminCheck())
+            return RedirectToAction("Index", "Home");
+
+        if (file == null || file.Length == 0)
+            return BadRequest("No file uploaded");
+
+        var extension = Path.GetExtension(file.FileName).ToLower();
+        if (extension != ".csv")
+            return BadRequest("Only CSV files are supported");
+
+        using var reader = new StreamReader(file.OpenReadStream());
+        bool isHeader = true;
+
+        while (!reader.EndOfStream)
+        {
+            var line = await reader.ReadLineAsync();
+            if (isHeader)
+            {
+                isHeader = false;
+                continue;
+            }
+
+            var parts = line.Split(',');
+
+            var game = new BoardGame
+            {
+                Title = parts[0],
+                Description = parts.Length > 1 ? parts[1] : "",
+                StatusId = 1
+            };
+
+            _db.BoardGames.Add(game);
+        }
+
+        await _db.SaveChangesAsync();
+        return RedirectToAction("GameForm");
     }
 }
