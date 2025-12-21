@@ -27,7 +27,8 @@ body {
 }
 
 .login-card input[type="text"],
-.login-card input[type="password"] {
+.login-card input[type="password"],
+.login-card input[type="email"] {
     width: 94%;
     padding: 10px;
     margin-bottom: 15px;
@@ -52,4 +53,12 @@ body {
 
 .register-link:hover {
     text-decoration: underline;
+}
+
+.error {
+    background: #441a1a;
+    color: #ffb3b3;
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 8px;
 }

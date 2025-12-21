@@ -3,6 +3,7 @@ using BBB.Models;
 using BBB.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.WebUtilities;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -237,6 +238,106 @@ public class AccountController : Controller
             usernameTaken,
             emailTaken
         });
+    }
+
+    [HttpGet]
+    public IActionResult ForgotPassword()
+    {
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ForgotPassword(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return View("ForgotPasswordConfirmation");
+
+        var user = _db.Users.Include(u => u.Auth).FirstOrDefault(u => u.Email == email);
+        if (user == null || user.Auth == null)
+        {
+            return View("ForgotPasswordConfirmation");
+        }
+
+        var tokenBytes = RandomNumberGenerator.GetBytes(24);
+        var token = WebEncoders.Base64UrlEncode(tokenBytes);
+
+        user.Auth.ResetToken = token;
+        user.Auth.ResetTokenExpiry = DateTime.UtcNow.AddHours(1);
+        _db.SaveChanges();
+
+        // For showing the token on confirmation page, remove when adding email sending
+        ViewBag.Token = token;
+        ViewBag.Email = email;
+        return View("ForgotPasswordConfirmation");
+    }
+
+    [HttpGet]
+    public IActionResult ResetPassword(string? email, string? token)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token))
+            return RedirectToAction("Login", "Account");
+
+        var user = _db.Users.Include(u => u.Auth).FirstOrDefault(u => u.Email == email);
+        if (user == null || user.Auth == null)
+            return RedirectToAction("Login", "Account");
+
+        if (user.Auth.ResetToken != token || user.Auth.ResetTokenExpiry == null || user.Auth.ResetTokenExpiry < DateTime.UtcNow)
+            return RedirectToAction("Login", "Account");
+
+        ViewBag.Email = email;
+        ViewBag.Token = token;
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ResetPassword(string email, string token, string newPassword, string confirmPassword)
+    {
+        var user = _db.Users.Include(u => u.Auth).FirstOrDefault(u => u.Email == email);
+        if (user == null || user.Auth == null)
+            return RedirectToAction("Login", "Account");
+
+        if (user.Auth.ResetToken != token || user.Auth.ResetTokenExpiry == null || user.Auth.ResetTokenExpiry < DateTime.UtcNow)
+            return RedirectToAction("Login", "Account");
+
+        string? error = null;
+        if (string.IsNullOrWhiteSpace(newPassword) || string.IsNullOrWhiteSpace(confirmPassword))
+        {
+            error = "Password fields cannot be empty.";
+        }
+        else if (newPassword != confirmPassword)
+        {
+            error = "Passwords do not match.";
+        }
+        else if (newPassword.Length < 8 || !newPassword.Any(char.IsDigit))
+        {
+            error = "Password must be at least 8 characters long and contain at least one number.";
+        }
+
+        if (error != null)
+        {
+            ViewBag.Error = error;
+            ViewBag.Email = email;
+            ViewBag.Token = token;
+            return View();
+        }
+
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        string saltBase64 = Convert.ToBase64String(salt);
+
+        byte[] hash = PBKDF2Hasher.Hash(newPassword, salt);
+        string hashBase64 = Convert.ToBase64String(hash);
+
+        user.Auth.PasswordHash = hashBase64;
+        user.Auth.Token = saltBase64;
+
+        user.Auth.ResetToken = null;
+        user.Auth.ResetTokenExpiry = null;
+
+        _db.SaveChanges();
+
+        return RedirectToAction("Login", "Account");
     }
 
     private EditAccountModel? GetEditAccountModel(int userId)
