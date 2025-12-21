@@ -1,6 +1,9 @@
 using BBB.Data;
+using BBB.Models;
+using BBB.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 internal class Program
 {
@@ -28,6 +31,9 @@ internal class Program
                    .UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"))
                    .AddInterceptors(serviceProvider.GetRequiredService<DisableWalInterceptor>());
         });
+
+        builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
+        builder.Services.AddSingleton<IEmailSender, MailKitEmailSender>();
 
         var app = builder.Build();
 

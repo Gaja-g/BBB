@@ -11,10 +11,12 @@ using System.Text.RegularExpressions;
 public class AccountController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly IEmailSender _emailSender;
 
-    public AccountController(AppDbContext context)
+    public AccountController(AppDbContext context, IEmailSender emailSender)
     {
         _db = context;
+        _emailSender = emailSender;
     }
 
     public IActionResult Index()
@@ -248,7 +250,7 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult ForgotPassword(string email)
+    public async Task<IActionResult> ForgotPassword(string email)
     {
         if (string.IsNullOrWhiteSpace(email))
             return View("ForgotPasswordConfirmation");
@@ -264,11 +266,22 @@ public class AccountController : Controller
 
         user.Auth.ResetToken = token;
         user.Auth.ResetTokenExpiry = DateTime.UtcNow.AddHours(1);
-        _db.SaveChanges();
+        await _db.SaveChangesAsync();
 
-        // For showing the token on confirmation page, remove when adding email sending
-        ViewBag.Token = token;
-        ViewBag.Email = email;
+        var resetLink = Url.Action(
+            "ResetPassword",
+            "Account",
+            new { email = user.Email, token = token },
+            Request.Scheme);
+
+        var html = $@"
+            <p>Hello {user.Username},</p>
+            <p>You requested a password reset. Click the link below to reset your password (valid 1 hour):</p>
+            <p><a href=""{resetLink}"">Reset your password</a></p>
+            <p>If you didn't request this, you can ignore this email.</p>";
+
+        await _emailSender.SendEmailAsync(user.Email, "BBB — Password reset", html);
+
         return View("ForgotPasswordConfirmation");
     }
 
