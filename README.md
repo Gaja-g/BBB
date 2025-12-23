@@ -8,6 +8,7 @@ BRANCH: origin/individual-extension/Gaja-Gasparaityte
 **1. Set env variables**
 For SendGrid anad for e-mail validation token
 
+
 **2. Try to register and verify your new user**
 
 Navigate to register page (Log in >> Don't have an account? Register here!)
