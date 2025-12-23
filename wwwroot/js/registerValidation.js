@@ -69,9 +69,8 @@
             }
 
             console.log("1");
-            // --- If everything passes, submit form normally ---
-            form.submit();
-            //dialog.showModal();
+            
+            dialog.showModal(); 
             console.log("2");
 
         } catch (error) {
@@ -82,7 +81,8 @@
         closeButton.addEventListener("click", () => {
             dialog.close();
             readyToSubmit = true;
-            form.requestSubmit();
+        // --- If everything passes, submit form normally ---
+            form.submit(); 
         });
     });
 });

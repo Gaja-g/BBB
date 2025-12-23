@@ -13,7 +13,7 @@ function check() {
     })
     .then(response => {
         if (response.status === 418) {
-            alert("Invalid username or password");
+            alert("Invalid username or password or not verified");
         }
         else {
             window.location.href = "/Home/Index";

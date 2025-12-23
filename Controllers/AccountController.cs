@@ -165,6 +165,13 @@ public class AccountController : Controller
         {
             return StatusCode(418, "I'm a teapot");
         }
+
+        DateTime? lastlogin = user.LastLogin;
+        if (lastlogin != null)
+        {
+            return StatusCode(418, "Not verified");
+        }
+
         Auth? auth = _db.Auths.FirstOrDefault(a => a.UserId == user.Id);
         if (auth == null)
         {
@@ -185,6 +192,33 @@ public class AccountController : Controller
     }
 
     [HttpGet]
+    public IActionResult Verify(string token) // gets called on the link press (e-mail verification)
+    {
+    var secret = Environment.GetEnvironmentVariable("EMAIL_VERIFICATION_SECRET")
+        ?? throw new InvalidOperationException("EMAIL_VERIFICATION_SECRET not set");
+
+    if (!EmailTokenHmac.TryValidateToken(
+            token,
+            secret,
+            out var userId,
+            out var expiry))
+    {
+        return BadRequest("Verification failed");
+    }
+
+    var user = _db.Users.FirstOrDefault(u => u.Id == userId);
+    if (user == null)
+        return BadRequest("User not found");
+
+    user.LastLogin = null;
+    _db.SaveChanges();
+
+    return RedirectToAction("Login", "Account");
+
+    }
+
+
+    [HttpGet]
     public IActionResult Logout()
     {
         HttpContext.Session.Clear();
@@ -197,8 +231,11 @@ public class AccountController : Controller
         return View();
     }
 
+    /// <summary>
+    /// LastLogin is used for e-mail verification because it was not used anywhere and it should not be used anywhere besides verification
+    /// </summary>
     [HttpPost]
-    public ActionResult AddUser(string userName, string userEmail, string userPassword)
+    public async Task<ActionResult> AddUser(string userName, string userEmail, string userPassword)
     {
         var pattern = @"^[A-Za-z0-9._%+-]+@student\.sdu\.dk$";
         bool isMatch = Regex.IsMatch(userEmail, pattern, RegexOptions.IgnoreCase);
@@ -212,9 +249,23 @@ public class AccountController : Controller
             byte[] hash = PBKDF2Hasher.Hash(userPassword, salt);
             string hashBase64 = Convert.ToBase64String(hash);
 
-            var user = new User { Username = userName, Email = userEmail, Auth = new Auth { PasswordHash = hashBase64, Token = saltBase64 }, RoleId = 2 };
+            var user = new User { Username = userName, Email = userEmail, Auth = new Auth { PasswordHash = hashBase64, Token = saltBase64 }, LastLogin = DateTime.Now, RoleId = 2 };
             _db.Users.Add(user);
             _db.SaveChanges();
+            var confirmUrl = Url.Action(
+                "Verify",
+                "Account",
+                new { token = EmailTokenHmac.GenerateToken(
+                    user.Id,
+                    TimeSpan.FromHours(24),
+                    Environment.GetEnvironmentVariable("EMAIL_VERIFICATION_SECRET")
+                        ?? throw new InvalidOperationException("EMAIL_VERIFICATION_SECRET not set")
+                ) },
+                Request.Scheme
+            );
+            
+            var emailService = new EmailService();
+            await emailService.SendVerificationEmail(userEmail, userName, confirmUrl);
         }
 
         return RedirectToAction("Login", "Account");

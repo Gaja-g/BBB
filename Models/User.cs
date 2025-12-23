@@ -6,7 +6,7 @@
 
         public string Username { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
-        public DateTime? LastLogin { get; set; }
+        public DateTime? LastLogin { get; set; } // resets to NULL when e-mail gets verified
 
         public int RoleId { get; set; }
         public virtual Role Role { get; set; } = null!;

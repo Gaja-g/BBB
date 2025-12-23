@@ -29,6 +29,10 @@ internal class Program
                    .AddInterceptors(serviceProvider.GetRequiredService<DisableWalInterceptor>());
         });
 
+        // register the HostedService
+        builder.Services.AddHostedService<ReminderBackgroundService>();
+        builder.Services.AddScoped<EmailService>();
+
         var app = builder.Build();
 
         // Configure the HTTP request pipeline.
