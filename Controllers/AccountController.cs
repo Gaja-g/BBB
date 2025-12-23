@@ -1,9 +1,12 @@
 using BBB.Data;
 using BBB.Models;
 using BBB.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
@@ -36,6 +39,7 @@ public class AccountController : Controller
     // POST: /Home/Account
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public IActionResult Account(EditAccountModel model)
     {
         var userIdStr = HttpContext.Session.GetString("UserId");
@@ -157,8 +161,49 @@ public class AccountController : Controller
     }
 
     [HttpPost]
-    public IActionResult Login(string username, string password)
+    public IActionResult Login(string username, string password, bool rememberMe = true)
     {
+        // Check if already logged in
+        if (HttpContext.User?.Identity?.IsAuthenticated == true)
+        {
+            var userIdClaim = HttpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(userIdClaim, out var userId))
+            {
+                var userTemp = _db.Users.Include(u => u.Auth).Include(u => u.Role).FirstOrDefault(u => u.Id == userId);
+                if (userTemp != null)
+                {
+                    HttpContext.Session.SetString("UserId", userTemp.Id.ToString());
+                    HttpContext.Session.SetString("Username", userTemp.Username);
+                    return RedirectToAction("Index", "Home");
+                }
+            }
+        }
+
+        // If not logged in check for remember me cookie and log in
+        if (Request.Cookies.TryGetValue("BBBRememberMe", out var rememberToken))
+        {
+            var usersWithToken = _db.Users
+                .Include(u => u.Auth)
+                .Include(u => u.Role)
+                .Where(u => u.Auth.Token != null)
+                .ToList();
+
+            var userTemp = usersWithToken.FirstOrDefault(u => AuthHelper.VerifyHash(rememberToken, u.Auth.Token));
+
+            if (userTemp != null)
+            {
+                // Automatically log in
+                AuthHelper.CreateAuthCookie(userTemp, HttpContext);
+
+                // Update last login
+                userTemp.LastLogin = DateTime.UtcNow;
+                _db.SaveChangesAsync();
+
+                HttpContext.Session.SetString("UserId", userTemp.Id.ToString());
+                HttpContext.Session.SetString("Username", userTemp.Username);
+                return RedirectToAction("Index", "Home");
+            }
+        }
 
         User? user = _db.Users.FirstOrDefault(u => u.Username == username);
         if (user == null)
@@ -171,10 +216,53 @@ public class AccountController : Controller
             return StatusCode(418, "I'm a teapot");
         }
 
+        /*
+        // temp: 
+        var us = _db.Users.OrderBy(x => x.Id).ToList();
+        for (int i = 1; i < us.Count() +1; i++)
+        {
+            string pass = "";
+
+            switch (i)
+            {
+                case 1:
+                    pass = "guest"; 
+                    break;
+                case 2:
+                    pass = "user";
+                    break;
+                case 3:
+                    pass = "admin";
+                    break;
+                case 4:
+                    pass = "luigipass";
+                    break;
+                case 5:
+                    pass = "mariopass";
+                    break;
+                case 6:
+                    pass = "2";
+                    break;
+                default:
+                    break;
+            }
+
+            us[i-1].Auth.PasswordHash = AuthHelper.CreateHash(pass);
+            Debug.WriteLine("For user: " + us[i-1].Username + " We set password of: " + pass);
+        }
+        _db.SaveChanges();
+        */
+
         if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
         {
-            if (PBKDF2Hasher.Verify(password, auth.PasswordHash, auth.Token ?? ""))
+            if (AuthHelper.VerifyHash(password, auth.PasswordHash))
             {
+                if (rememberMe)
+                {
+                    AuthHelper.CreateRememberMeCookie(user, HttpContext, _db);
+                }
+
+                AuthHelper.CreateAuthCookie(user, HttpContext);
                 HttpContext.Session.SetString("UserId", user.Id.ToString());
                 HttpContext.Session.SetString("Username", user.Username);
                 return RedirectToAction("Index", "Home");
@@ -185,12 +273,20 @@ public class AccountController : Controller
     }
 
     [HttpGet]
+    [Authorize]
     public IActionResult Logout()
     {
         HttpContext.Session.Clear();
+
+        // Remove remember me cookie if exists
+        if (Request.Cookies.ContainsKey("BBBRememberMe"))
+        {
+            Response.Cookies.Delete("BBBRememberMe");
+        }
+
+        HttpContext.SignOutAsync("BBBAuth");
         return RedirectToAction("Index", "Home");
     }
-
 
     public IActionResult Register()
     {
@@ -198,6 +294,7 @@ public class AccountController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public ActionResult AddUser(string userName, string userEmail, string userPassword)
     {
         var pattern = @"^[A-Za-z0-9._%+-]+@student\.sdu\.dk$";

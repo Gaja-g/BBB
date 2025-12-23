@@ -1,5 +1,6 @@
 using BBB.Data;
 using BBB.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
@@ -195,6 +196,7 @@ public class HomeController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public IActionResult BorrowGame([FromBody] int request)
     {
         // Get user info from session

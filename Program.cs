@@ -1,4 +1,5 @@
 using BBB.Data;
+using BBB.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +30,18 @@ internal class Program
                    .AddInterceptors(serviceProvider.GetRequiredService<DisableWalInterceptor>());
         });
 
+        // Register cookies
+        builder.Services.AddAuthentication("BBBAuth")
+        .AddCookie("BBBAuth", options =>
+        {
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(20);
+            options.SlidingExpiration = true;
+        });
+        builder.Services.AddAuthorization();
+
         var app = builder.Build();
 
         // Configure the HTTP request pipeline.
@@ -41,8 +54,14 @@ internal class Program
         app.UseHttpsRedirection();
         app.UseRouting();
 
+        // Use authentication and authorization
+        app.UseAuthentication();
         app.UseAuthorization();
         app.UseSession();
+
+        // Read Remember Me token if user is not authenticated
+        app.UseMiddleware<AuthMiddleware>();
+
         app.MapStaticAssets();
 
         app.MapControllerRoute(

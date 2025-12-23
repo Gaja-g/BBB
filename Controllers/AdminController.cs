@@ -1,6 +1,7 @@
-using Microsoft.AspNetCore.Mvc;
 using BBB.Data;
 using BBB.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 public class AdminController : Controller
@@ -29,6 +30,7 @@ public class AdminController : Controller
         return true;
     }
 
+    [Authorize(Roles = "admin")]
     public IActionResult GameForm()
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -42,6 +44,7 @@ public class AdminController : Controller
     }
     
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public async Task<ActionResult> AddGame(string gameTitle, string gameDesc, IFormFile gameCover, string gameCond, string gameLink, [FromForm] IFormCollection form)
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -112,6 +115,7 @@ public class AdminController : Controller
     }
 
     // Page to review borrow requests
+    [Authorize(Roles = "admin")]
     public IActionResult ApproveForm()
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -130,6 +134,7 @@ public class AdminController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public IActionResult SaveApproveForm([FromBody] List<BoardGameUserDecisionDto> decisions)
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -230,7 +235,8 @@ public class AdminController : Controller
         _db.SaveChanges();
         return Ok();
     }
- 
+
+    [Authorize(Roles = "admin")]
     public IActionResult ReturnForm()
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -247,6 +253,7 @@ public class AdminController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public IActionResult SaveReturnForm([FromBody] List<ReturnDto> results)
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -276,6 +283,7 @@ public class AdminController : Controller
 
     // Editing a single game
     [HttpGet]
+
     public IActionResult GetOneGame(int gameId)
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -299,6 +307,7 @@ public class AdminController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public IActionResult EditGame(int Id, string gameTitle, string gameDesc, IFormFile gameCover)
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
@@ -345,6 +354,7 @@ public class AdminController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "admin")]
     public IActionResult DeleteGame(int Id)
     {
         if (!AdminCheck()) return RedirectToAction("Index", "Home");
