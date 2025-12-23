@@ -6,11 +6,7 @@
 BRANCH: origin/individual-extension/Gaja-Gasparaityte
 
 **1. Set env variables**
-For SendGrid:
-$Env:SENDGRID_API_KEY = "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"
-
-For e-mail validation token:
-$Env:EMAIL_VERIFICATION_SECRET= "9574d2ad5619da2221f734c41d2bda268aca100e31f7d81c8209d1b01a88602d"
+For SendGrid anad for e-mail validation token
 
 **2. Try to register and verify your new user**
 
